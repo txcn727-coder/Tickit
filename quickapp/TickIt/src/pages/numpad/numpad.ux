@@ -1,0 +1,296 @@
+<import name="input-method" src="../../components/InputMethod/InputMethod.ux"></import>
+<template>
+  <div style="flex-direction:column;width:336px;height:100%;background-color:#000000;" @swipe="onSwipe">
+
+    <!-- ═══ 圆屏：创建清单（照 创建清单.png：三点+标题+内容卡+优先级/截止行）═══ -->
+    <div if="{{isCircle}}" style="position:absolute;left:0;top:0;width:336px;height:336px;">
+      <!-- 三点 → 设置 -->
+      <image src="../../common/circle-ctr-82.png" style="position:absolute;left:148px;top:15px;width:41px;height:41px;" onclick="showMenu"></image>
+      <!-- 标题 -->
+      <text static style="position:absolute;left:36px;top:67px;width:264px;text-align:center;font-size:28px;font-weight:700;color:#FFFFFF;lines:1;">创建清单</text>
+      <!-- 内容卡（min-height 自适应）+ 优先级/截止切图行 -->
+      <scroll scroll-y="true" bounces="false" style="position:absolute;left:0;top:{{hide ? 120 : 40}}px;width:336px;height:{{hide ? 216 : 111}}px;flex-direction:column;">
+        <div style="width:293px;min-height:98px;margin-left:22px;border-radius:30px;background-color:#262626;flex-direction:column;padding:16px 22px 20px 22px;" onclick="showKeyboard">
+          <text static style="font-size:24px;color:#8E8E93;">内容</text>
+          <text style="font-size:28px;font-weight:700;color:{{title ? '#FFFFFF' : '#8E8E93'}};margin-top:9px;">{{title || '请输入'}}_</text>
+        </div>
+        <image src="../../common/circle-ctr-94.png" style="width:291px;height:77px;margin-left:22px;margin-top:10px;flex-shrink:0;" onclick="openPriority"></image>
+        <image src="../../common/circle-ctr-95.png" style="width:291px;height:77px;margin-left:22px;margin-top:10px;flex-shrink:0;" onclick="openDeadline"></image>
+        <!-- 创建按钮（胶囊，同 deadline.ux 确认键样式） -->
+        <div style="width:291px;height:77px;margin-left:22px;margin-top:16px;border-radius:38px;background-color:#448AFF;flex-direction:row;align-items:center;padding-left:26px;padding-right:26px;flex-shrink:0;" onclick="confirm">
+          <text static style="flex:1;font-size:24px;font-weight:700;color:#FFFFFF;lines:1;">创建</text>
+          <text static style="font-size:24px;color:#FFFFFF;">✓</text>
+        </div>
+        <!-- 底部留白：随键盘态分流，保证创建胶囊可滚进圆弧安全区（中心 y≤252） -->
+        <div style="height:{{hide ? 50 : 17}}px;flex-shrink:0;"></div>
+      </scroll>
+    </div>
+
+    <!-- 顶部：返回 + 时间 + 标题 + 确认 -->    <div if="{{isCircle === false}}" style="position:absolute;left:6px;top:6px;width:72px;height:72px;border-radius:36px;background-color:#262626;border-width:3px;border-color:rgba(255,255,255,0.06);justify-content:center;align-items:center;" onclick="goBack">
+      <image static src="../../common/icon-back.png" style="width:16px;height:27px;"></image>
+    </div>
+    <div if="{{isCircle === false}}" style="position:absolute;left:258px;top:6px;width:72px;height:72px;border-radius:36px;background-color:#3B82F6;justify-content:center;align-items:center;" onclick="confirm">
+      <text static style="font-size:36px;font-weight:700;color:#FFFFFF;">&#10003;</text>
+    </div>
+    <text if="{{isCircle === false}}" style="position:absolute;left:105px;top:10px;width:126px;text-align:center;font-size:26px;color:#999999;">{{timeStr}}</text>
+    <text if="{{isCircle === false}}" style="position:absolute;left:100px;top:40px;width:136px;text-align:center;font-size:32px;font-weight:700;color:#FFFFFF;">创建清单</text>
+
+    <!-- 内容区（可滚动：名称 + 优先级 2x2 + 截止时间 2x2，卡片与设计稿同尺寸占满全宽） -->
+    <scroll if="{{isCircle === false}}" scroll-y="true" style="position:absolute;left:0;top:85px;width:336px;height:{{hide ? 395 : 140}}px;flex-direction:column;">
+
+      <!-- 名称输入（点击弹出输入法，设计稿 324x112 全宽大圆角 ~30） -->
+      <div style="width:324px;height:112px;border-radius:30px;background-color:#262626;flex-direction:row;align-items:center;padding-left:26px;padding-right:20px;margin-left:6px;" onclick="showKeyboard">
+        <text static style="font-size:22px;color:#8E8E93;margin-right:15px;">名称</text>
+        <text style="flex:1;font-size:28px;font-weight:700;color:{{title ? '#FFFFFF' : '#8E8E93'}};lines:1;text-overflow:ellipsis;">{{title || '请输入'}}_</text>
+      </div>
+
+      <!-- 优先级：矩形=2x2 直选；圆屏=点进优先级页 -->
+      <text if="{{isCircle === false}}"  style="font-size:24px;color:#6B6B6B;margin-top:16px;margin-left:30px;">优先级</text>
+      <div if="{{isCircle === false}}" style="width:336px;flex-direction:row;flex-wrap:wrap;margin-top:10px;">
+        <image if="{{priority===3}}" src="../../common/pri-high-sel.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setPriority(3)"></image>
+        <image else src="../../common/pri-high.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setPriority(3)"></image>
+        <image if="{{priority===2}}" src="../../common/pri-mid-sel.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setPriority(2)"></image>
+        <image else src="../../common/pri-mid.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setPriority(2)"></image>
+        <image if="{{priority===1}}" src="../../common/pri-low-sel.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setPriority(1)"></image>
+        <image else src="../../common/pri-low.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setPriority(1)"></image>
+        <image if="{{pinned}}" src="../../common/pri-pin-sel.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="togglePin"></image>
+        <image else src="../../common/pri-pin.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="togglePin"></image>
+      </div>
+
+      <!-- 截止时间（2x2：无/今天/明天/3天） -->
+      <text static style="font-size:24px;color:#6B6B6B;margin-top:16px;margin-left:30px;">截止时间</text>
+      <div style="width:336px;flex-direction:row;flex-wrap:wrap;margin-top:10px;">
+        <image if="{{dueSel===0}}" src="../../common/due-none-sel.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setDue(0)"></image>
+        <image else src="../../common/due-none.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setDue(0)"></image>
+        <image if="{{dueSel===1}}" src="../../common/due-today-sel.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setDue(1)"></image>
+        <image else src="../../common/due-today.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setDue(1)"></image>
+        <image if="{{dueSel===2}}" src="../../common/due-tomorrow-sel.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setDue(2)"></image>
+        <image else src="../../common/due-tomorrow.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setDue(2)"></image>
+        <image if="{{dueSel===3}}" src="../../common/due-3day-sel.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setDue(3)"></image>
+        <image else src="../../common/due-3day.png" style="width:157px;height:112px;margin-left:6px;margin-right:4px;margin-bottom:12px;" onclick="setDue(3)"></image>
+      </div>
+    </scroll>
+
+        <input-method
+      hide="{{!editing || hide}}"
+      screentype="auto"
+      maxlength="5"
+      @key-down="onKeyDown"
+      @delete="onDelete"
+      @complete="onComplete"
+    ></input-method>
+
+  </div>
+<!-- endif -->
+<!-- endif -->
+</template>
+
+<script>
+  import router from '@system.router'
+  import storage from '@system.storage'
+  import prompt from '@system.prompt'
+  import fetch from '@system.fetch'
+    import adapt from '../../common/adapt'
+
+  const utils = global.utils || {}
+
+  export default {
+    private: {
+      isCircle: null,
+      timeStr: '',
+      title: '',
+      hide: true,
+      editing: false,
+      priority: 2,
+      pinned: false,
+      dueSel: 0,
+      due: 0,
+      priLabel: '中'
+    },
+
+    onInit () {
+      this.onBtnClick = function(sign, evt) { if (global.__kbd) return global.__kbd.onBtnClick(sign) }
+      this.onSelect = function(num, evt) { if (global.__kbd) return global.__kbd.onSelect(num) }
+      this.onRsSelect = function(txt) { if (global.__kbd) return global.__kbd.onRsSelect(txt) }
+      this.onSelectWaiting = function(i) { if (global.__kbd) return global.__kbd.onSelectWaiting(i) }
+      this.isCircle = adapt.isCircleSync()
+      utils.init(storage, prompt, fetch)
+    },
+
+    onShow () {
+      var that = this
+      adapt.probe().then(function (info) {
+        if (that.isCircle !== info.isCircle) { that.isCircle = info.isCircle }
+      })
+      this.updateTime()
+      this.refreshPriLabel()
+      // 从优先级页返回时读取选择
+      utils.storageGet('todo_priority_sel').then(function (s) {
+        if (s) {
+          try {
+            var o = JSON.parse(s)
+            that.priority = o.priority
+            that.pinned = !!o.pinned
+            that.refreshPriLabel()
+          } catch (e) {}
+        }
+        utils.storageSet('todo_priority_sel', '')
+      })
+      // 从截止时间页返回时读取选择
+      utils.storageGet('todo_due_sel').then(function (ds) {
+        if (ds) {
+          try {
+            var dd = JSON.parse(ds)
+            if (dd && typeof dd.due === 'number') {
+              that.due = dd.due > 0 ? dd.due : 0
+              that.dueSel = 0
+            }
+          } catch (e) {}
+          utils.storageSet('todo_due_sel', '')
+        }
+      })
+    },
+
+    onDestroy () {
+      if (this._savingTimer) { clearTimeout(this._savingTimer); this._savingTimer = null }
+      if (typeof global.runGC === "function") {
+        global.runGC()
+      }
+    },
+
+    updateTime () {
+      var now = new Date()
+      var h = now.getHours().toString(); if (h.length < 2) h = '0' + h
+      var m = now.getMinutes().toString(); if (m.length < 2) m = '0' + m
+      this.timeStr = h + ':' + m
+    },
+
+    setPriority (p) {
+      this.priority = p
+      this.refreshPriLabel()
+    },
+
+    togglePin () {
+      this.pinned = !this.pinned
+      this.refreshPriLabel()
+    },
+
+    refreshPriLabel () {
+      this.priLabel = this.priority === 3 ? '高' : this.priority === 2 ? '中' : '低'
+    },
+
+    openPriority () {
+      // 先写入当前选择，供优先级页读取
+      var that = this
+      utils.storageSet('todo_priority_sel', JSON.stringify({ priority: that.priority, pinned: that.pinned })).then(function () {
+        router.push({ uri: 'pages/priority' })
+      })
+    },
+
+    openDeadline () {
+      utils.storageSet('todo_due_pre', String(this.due || 0))
+      router.push({ uri: 'pages/deadline', params: { currentDue: this.due || 0 } })
+    },
+
+    showMenu () {
+      router.push({ uri: 'pages/list' })
+    },
+
+    setDue (idx) {
+      this.dueSel = idx
+      this.due = 0
+    },
+
+    // 相对期限 → 绝对毫秒时间戳（0=无截止；无/今天/明天/3天）
+    getDueTs () {
+      if (this.dueSel === 0) { return null }
+      var now = new Date()
+      if (this.dueSel === 1) { return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime() } // 今天 23:59:59
+      if (this.dueSel === 2) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 23, 59, 59).getTime() } // 明天 23:59:59
+      return Date.now() + 3 * 86400000 // 3天
+    },
+
+    showKeyboard () {
+      this.editing = true
+      this.hide = false
+    },
+
+    hideKeyboard () {
+      this.hide = true
+    },
+
+    onKeyDown (evt) {
+    },
+
+    onDelete () {
+      this.title = this.title.slice(0, -1)
+    },
+
+    onComplete (evt) {
+      if (this.title.length < 20) {
+        this.title += evt.detail.content
+      }
+    },
+
+    confirm () {
+      var that = this
+      if (that._saving) { return }
+      if (!that.title || !that.title.trim()) {
+        utils.toast('请输入名称')
+        return
+      }
+      that._saving = true
+      that._savingTimer = setTimeout(function () { that._saving = false }, 3000)
+      var due = that.due > 0 ? that.due : that.getDueTs()
+      var newItem = {
+        id: Date.now().toString(),
+        text: that.title.trim(),
+        done: false,
+        priority: that.priority,
+        is_pinned: that.pinned ? 1 : 0,
+        createdAt: Date.now()
+      }
+      if (due) { newItem.due = due }
+
+      // 本地保存完成后再返回，避免主页 syncPending 读到旧数据（写入竞态）
+      utils.storageGet('todo_items').then(function (data) {
+        var items = []
+        if (data) {
+          try { items = JSON.parse(data) } catch (e) { items = [] }
+        }
+        items.push(newItem)
+        utils.storageSet('todo_items', JSON.stringify(items)).then(function () {
+          utils.toast('已创建')
+          router.back()
+        })
+      })
+    },
+
+    goBack () { router.back() },
+
+    // 键盘展开时返回手势/返回键只收起键盘不退页；350ms 去重防同一次手势被双派发
+    handleBack () {
+      if (this._kbBackAt && (Date.now() - this._kbBackAt) < 350) { return true }
+      if (this.editing && !this.hide) {
+        this.hideKeyboard()
+        this._kbBackAt = Date.now()
+        return true
+      }
+      return false
+    },
+
+    onSwipe (e) {
+      if (!e) { return }
+      if (e.direction === 'left' || e.direction === 'right') {
+        if (this.handleBack()) { return }
+      }
+      if (e.direction === 'right') {
+        router.back()
+      }
+    },
+
+    onBackPress () {
+      return this.handleBack()
+    }
+  }
+</script>

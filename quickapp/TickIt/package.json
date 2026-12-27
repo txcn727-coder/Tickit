@@ -1,0 +1,34 @@
+{
+  "name": "TXCN清单",
+  "version": "1.0.0",
+  "description": "",
+  "engines": {
+    "node": ">=8.10"
+  },
+  "scripts": {
+    "start": "aiot start --watch",
+    "build": "aiot build",
+    "release": "aiot release",
+    "lint": "eslint --format codeframe --fix --ext .ux,.js src/",
+    "build:circle": "cross-env SHAPE=CIRCLE aiot build --enable-custom-component",
+    "build:rect": "cross-env SHAPE=RECT aiot build --enable-custom-component"
+  },
+  "lint-staged": {
+    "*.{ux,js}": [
+      "prettier --write",
+      "eslint --format codeframe --fix",
+      "git add"
+    ],
+    "*.{less,css}": [
+      "prettier --write",
+      "stylelint --fix --custom-syntax postcss-less",
+      "git add"
+    ]
+  },
+  "devDependencies": {
+    "@aiot-toolkit/jsc": "^1.0.3",
+    "aiot-toolkit": "^2.0.5",
+    "conditional-compilation-webpack-plugin": "^1.0.0",
+    "cross-env": "^10.1.0"
+  }
+}
